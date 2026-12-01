@@ -10,6 +10,10 @@
   --control-border: #838e82;
   --tint: #edf1e9;
   --pressed: #dce7da;
+  --success-ink: #24543b;
+  --success-tint: #e6f2e8;
+  --error-ink: #963427;
+  --error-tint: #fbece8;
   --cover-ink: #f2f0e5;
   --cover-muted: #c1d3c5;
   --engraving: #a0bdae;
@@ -33,6 +37,10 @@
   --control-border: #72857a;
   --tint: #22332c;
   --pressed: #31483d;
+  --success-ink: #a9d8b8;
+  --success-tint: #20372a;
+  --error-ink: #ffb3a5;
+  --error-tint: #402825;
   --shadow: 0 14px 36px #0004, 0 2px 5px #0003;
 }
 
@@ -265,6 +273,24 @@ button:focus-visible, input:focus-visible {
   border-color: var(--accent);
 }
 
+.sign-in-field input[aria-invalid='true'] {
+  border-color: var(--error-ink);
+}
+
+.sign-in-error {
+  margin: 0;
+  color: var(--error-ink);
+  font-size: .875rem;
+}
+
+.sign-in-announcement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
 .sign-in-submit {
   display: grid;
   grid-template-columns: 1.125rem 1fr 1.125rem;
@@ -285,6 +311,26 @@ button:focus-visible, input:focus-visible {
 
 .sign-in-feedback {
   margin-block: .75rem;
+}
+
+.sign-in-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: .5rem;
+  margin: 0;
+  padding: .625rem .75rem;
+  border: 1px solid currentColor;
+  border-radius: var(--control-radius);
+}
+
+.sign-in-notice--success {
+  background: var(--success-tint);
+  color: var(--success-ink);
+}
+
+.sign-in-notice--mismatch {
+  background: var(--error-tint);
+  color: var(--error-ink);
 }
 
 .demo-card {

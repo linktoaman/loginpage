@@ -1,5 +1,6 @@
-import { useId, useState } from 'react';
-import { DEMO_CREDENTIALS } from './login.js';
+import { useId, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { DEMO_CREDENTIALS, evaluateLogin, isEmailMissing } from './login.js';
 
 const iconShapes = {
   lock: <path d="M7 10V7a5 5 0 0 1 10 0v3M5 10h14v11H5zM12 14v3" />,
@@ -8,7 +9,20 @@ const iconShapes = {
   arrow: <path d="M4 12h15m-6-6 6 6-6 6" />,
   info: <path d="M12 11v5m0-8v.1M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z" />,
   shield: <path d="M12 22s7-3 7-10V5l-7-3-7 3v7c0 7 7 10 7 10Zm-3-10 2 2 4-4" />,
+  check: <path d="m7 12 3 3 7-7M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z" />,
+  alert: <path d="M12 8v5m0 3v.1M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z" />,
 };
+
+const feedbackByOutcome = {
+  success: { icon: 'check', text: 'Sign-in successful. This was a demo.' },
+  mismatch: {
+    icon: 'alert',
+    text: 'Incorrect email or password. Check the demo credentials and try again.',
+  },
+};
+
+const emailRequiredMessage = 'Enter your email.';
+const passwordRequiredMessage = 'Enter your password.';
 
 function Icon({ name }) {
   return (
@@ -101,16 +115,55 @@ function CredentialCard() {
   );
 }
 
-function preventNativeSubmit(event) {
-  event.preventDefault();
-}
-
 function LoginPage() {
   const [isDark, setIsDark] = useState(false);
+  const [result, setResult] = useState({ emailMissing: false, passwordMissing: false, outcome: null });
+  const [requiredAnnouncement, setRequiredAnnouncement] = useState('');
+  const { emailMissing, passwordMissing, outcome } = result;
   const headingId = useId();
   const emailId = useId();
   const passwordId = useId();
+  const emailRef = useRef(null);
+  const passwordRef = useRef(null);
+  const emailErrorId = `${emailId}-error`;
+  const passwordErrorId = `${passwordId}-error`;
+  const feedback = feedbackByOutcome[outcome];
   const themeLabel = isDark ? 'Switch to light theme' : 'Switch to dark theme';
+
+  function handleSubmit(event) {
+    event.preventDefault();
+    const emailInput = emailRef.current;
+    const passwordInput = passwordRef.current;
+    const nextResult = evaluateLogin(emailInput.value, passwordInput.value);
+
+    if (nextResult.outcome === 'missing') {
+      const firstMissingInput = nextResult.emailMissing ? emailInput : passwordInput;
+      const alreadyFocused = firstMissingInput.ownerDocument.activeElement === firstMissingInput;
+      const alreadyInvalid = nextResult.emailMissing ? emailMissing : passwordMissing;
+      const requiredMessage = nextResult.emailMissing ? emailRequiredMessage : passwordRequiredMessage;
+
+      flushSync(() => {
+        setResult(nextResult);
+        setRequiredAnnouncement(alreadyFocused && !alreadyInvalid ? requiredMessage : '');
+      });
+      if (!alreadyFocused) {
+        firstMissingInput.focus();
+      }
+      return;
+    }
+
+    setResult(nextResult);
+    setRequiredAnnouncement('');
+  }
+
+  function clearFeedbackOnEdit(missingFlag, isMissing) {
+    setRequiredAnnouncement('');
+    setResult((current) => ({
+      ...current,
+      [missingFlag]: current[missingFlag] && isMissing,
+      outcome: null,
+    }));
+  }
 
   return (
     <div className="login-shell" data-theme={isDark ? 'dark' : 'light'}>
@@ -139,27 +192,59 @@ function LoginPage() {
             <h1 id={headingId}>Sign in</h1>
             <p className="sign-in-description">Use the shared demo credentials below.</p>
 
-            <form className="sign-in-form" noValidate autoComplete="off" onSubmit={preventNativeSubmit}>
+            <form className="sign-in-form" noValidate autoComplete="off" onSubmit={handleSubmit}>
               <div className="sign-in-field">
                 <label htmlFor={emailId}>Email</label>
                 <input
                   id={emailId}
+                  ref={emailRef}
                   type="email"
                   placeholder="name@example.test"
                   spellCheck={false}
                   autoCapitalize="off"
+                  aria-invalid={emailMissing || undefined}
+                  aria-describedby={emailMissing ? emailErrorId : undefined}
+                  onChange={(event) => clearFeedbackOnEdit(
+                    'emailMissing', isEmailMissing(event.currentTarget.value),
+                  )}
                   required
                 />
+                {emailMissing && (
+                  <p id={emailErrorId} className="sign-in-error">{emailRequiredMessage}</p>
+                )}
               </div>
               <div className="sign-in-field">
                 <label htmlFor={passwordId}>Password</label>
-                <input id={passwordId} type="password" required />
+                <input
+                  id={passwordId}
+                  ref={passwordRef}
+                  type="password"
+                  aria-invalid={passwordMissing || undefined}
+                  aria-describedby={passwordMissing ? passwordErrorId : undefined}
+                  onChange={(event) => clearFeedbackOnEdit(
+                    'passwordMissing', event.currentTarget.value === '',
+                  )}
+                  required
+                />
+                {passwordMissing && (
+                  <p id={passwordErrorId} className="sign-in-error">{passwordRequiredMessage}</p>
+                )}
               </div>
               <button className="sign-in-submit" type="submit">
                 Sign in <Icon name="arrow" />
               </button>
+              <div className="sign-in-announcement" aria-live="polite" aria-atomic="true">
+                {requiredAnnouncement}
+              </div>
             </form>
-            <div className="sign-in-feedback" role="status" />
+            <div className="sign-in-feedback" role="status" aria-atomic="true">
+              {feedback && (
+                <p className={`sign-in-notice sign-in-notice--${outcome}`}>
+                  <Icon name={feedback.icon} />
+                  <span>{feedback.text}</span>
+                </p>
+              )}
+            </div>
             <CredentialCard />
           </div>
         </section>

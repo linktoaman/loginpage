@@ -1,0 +1,60 @@
+{
+  "submissions": [
+    {
+      "id": "demo-match",
+      "email": "reviewer@example.test",
+      "password": "ReviewOnly!24"
+    },
+    {
+      "id": "wrong-email",
+      "email": "other@example.test",
+      "password": "ReviewOnly!24"
+    },
+    {
+      "id": "wrong-password",
+      "email": "reviewer@example.test",
+      "password": "WrongDemo!24"
+    },
+    {
+      "id": "email-missing",
+      "email": "",
+      "password": "ReviewOnly!24"
+    },
+    {
+      "id": "password-missing",
+      "email": "reviewer@example.test",
+      "password": ""
+    },
+    {
+      "id": "both-missing",
+      "email": "",
+      "password": ""
+    }
+  ],
+  "scenarios": {
+    "FAC-001": ["demo-match"],
+    "FAC-002": ["password-missing", "demo-match"],
+    "FAC-003": ["demo-match"],
+    "FAC-004": ["wrong-email", "wrong-password"],
+    "FAC-005": ["email-missing", "password-missing", "both-missing"],
+    "FAC-006": ["demo-match", "wrong-email", "password-missing", "both-missing"],
+    "FAC-007": [
+      "demo-match",
+      "wrong-email",
+      "wrong-password",
+      "email-missing",
+      "password-missing",
+      "both-missing"
+    ],
+    "FAC-008": [],
+    "FAC-009": [
+      "demo-match",
+      "wrong-email",
+      "wrong-password",
+      "email-missing",
+      "password-missing",
+      "both-missing"
+    ],
+    "FAC-010": []
+  }
+}

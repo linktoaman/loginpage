@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, test } from '@jest/globals';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import LoginPage from './LoginPage.jsx';
+import { DEMO_CREDENTIALS, evaluateLogin } from './login.js';
 
 let container;
 let root;
@@ -112,4 +113,148 @@ test('cancels a submission synchronously without naming or targeting the form', 
   expect(form.hasAttribute('action')).toBe(false);
   expect(form.dispatchEvent(event)).toBe(false);
   expect(event.defaultPrevented).toBe(true);
+});
+
+const { email: demoEmail, password: demoPassword } = DEMO_CREDENTIALS;
+const success = 'Sign-in successful. This was a demo.';
+const mismatch = 'Incorrect email or password. Check the demo credentials and try again.';
+
+function editInput(input, value) {
+  const { set } = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+  set.call(input, value);
+  flushSync(() => input.dispatchEvent(new Event('input', { bubbles: true })));
+}
+
+/** FEAT-001 TASK-003 AC-005: Checks both missing flags and exact, case-sensitive matching. */
+test.each([
+  [demoEmail, demoPassword, false, false, 'success'],
+  [demoEmail.toUpperCase(), demoPassword, false, false, 'mismatch'],
+  [demoEmail, demoPassword.toLowerCase(), false, false, 'mismatch'],
+  [` ${demoEmail}`, demoPassword, false, false, 'mismatch'],
+  [demoEmail, ' ', false, false, 'mismatch'],
+  ['malformed', demoPassword, false, false, 'mismatch'],
+  ['   ', demoPassword, true, false, 'missing'],
+  [demoEmail, '', false, true, 'missing'],
+  ['', '', true, true, 'missing'],
+])('evaluates credential values locally', (email, password, emailMissing, passwordMissing, outcome) => {
+  expect(evaluateLogin(email, password)).toEqual({ emailMissing, passwordMissing, outcome });
+});
+
+/** FEAT-001 TASK-003 AC-005: Checks the submit button's feedback, unchanged values, and URL. */
+test.each([
+  [demoEmail, demoPassword, success, []],
+  ['malformed', demoPassword, mismatch, []],
+  [demoEmail, 'wrong password', mismatch, []],
+  ['', demoPassword, '', ['Enter your email.']],
+  [demoEmail, '', '', ['Enter your password.']],
+  ['', '', '', ['Enter your email.', 'Enter your password.']],
+])('shows only the feedback for the current submission', (emailValue, passwordValue, message, errors) => {
+  const form = container.querySelector('form');
+  const [email, password] = form.querySelectorAll('input');
+  const status = form.nextElementSibling;
+  const url = window.location.href;
+
+  expect(status.getAttribute('role')).toBe('status');
+  expect(status.getAttribute('aria-atomic')).toBe('true');
+  expect(status.textContent).toBe('');
+  email.value = emailValue;
+  password.value = passwordValue;
+  flushSync(() => form.querySelector('button').click());
+
+  expect(status.textContent).toBe(message);
+  expect(Array.from(form.querySelectorAll('.sign-in-error'), (error) => error.textContent))
+    .toEqual(errors);
+  expect([email.value, password.value]).toEqual([emailValue, passwordValue]);
+  expect(window.location.href).toBe(url);
+});
+
+/** FEAT-001 TASK-003 AC-006: Checks focus, linked errors, and independent clearing on input. */
+test('focuses the first missing input and clears feedback as fields are edited', () => {
+  const form = container.querySelector('form');
+  const [email, password] = form.querySelectorAll('input');
+  const submit = form.querySelector('button');
+  const status = form.nextElementSibling;
+
+  expect(form.querySelector('[aria-invalid]')).toBeNull();
+  flushSync(() => submit.click());
+  expect(document.activeElement).toBe(email);
+  expect(form.querySelector('[aria-live]').textContent).toBe('');
+
+  [email, password].forEach((input) => {
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    expect(document.getElementById(input.getAttribute('aria-describedby')))
+      .toBe(input.nextElementSibling);
+  });
+
+  editInput(email, '\u00a0');
+  expect(email.getAttribute('aria-invalid')).toBe('true');
+  editInput(email, demoEmail);
+  expect(email.hasAttribute('aria-invalid')).toBe(false);
+  expect(email.hasAttribute('aria-describedby')).toBe(false);
+  expect(email.nextElementSibling).toBeNull();
+  expect(password.getAttribute('aria-invalid')).toBe('true');
+  flushSync(() => submit.click());
+  expect(document.activeElement).toBe(password);
+
+  editInput(password, demoPassword);
+  expect(form.querySelector('.sign-in-error')).toBeNull();
+  flushSync(() => submit.click());
+  expect(status.textContent).toBe(success);
+  editInput(password, ' ');
+  expect(status.textContent).toBe('');
+  flushSync(() => submit.click());
+  expect(status.textContent).toBe(mismatch);
+  editInput(email, '');
+  expect(status.textContent).toBe('');
+  expect(form.querySelector('[aria-invalid]')).toBeNull();
+});
+
+/** FEAT-001 TASK-003 AC-006: Checks the live region when focus stays on a missing field. */
+test.each([
+  ['', 'email', demoEmail, 'Enter your email.'],
+  [demoEmail, 'password', demoPassword, 'Enter your password.'],
+])('announces a newly shown required error without moving focus', (
+  emailValue, inputType, repairedValue, message,
+) => {
+  const form = container.querySelector('form');
+  const email = form.querySelector('input[type="email"]');
+  const input = form.querySelector(`input[type="${inputType}"]`);
+  const announcement = form.querySelector('[aria-live="polite"][aria-atomic="true"]');
+  email.value = emailValue;
+  input.focus();
+  expect(announcement.textContent).toBe('');
+
+  flushSync(() => form.requestSubmit());
+
+  expect(document.activeElement).toBe(input);
+  expect(announcement.textContent).toBe(message);
+  expect(document.getElementById(input.getAttribute('aria-describedby')).textContent).toBe(message);
+  expect(form.nextElementSibling.textContent).toBe('');
+
+  editInput(input, repairedValue);
+  expect(announcement.textContent).toBe('');
+  expect(input.hasAttribute('aria-describedby')).toBe(false);
+});
+
+/** FEAT-001 TASK-003 AC-007: Checks browser storage and that a fresh mount restores nothing. */
+test('keeps submitted values and feedback out of persistent app state', () => {
+  const form = container.querySelector('form');
+  const [email, password] = form.querySelectorAll('input');
+  const cookies = document.cookie;
+  const local = { ...window.localStorage };
+  const session = { ...window.sessionStorage };
+  email.value = demoEmail;
+  password.value = demoPassword;
+  flushSync(() => form.requestSubmit());
+
+  expect(form.nextElementSibling.textContent).toBe(success);
+  expect({ ...window.localStorage }).toEqual(local);
+  expect({ ...window.sessionStorage }).toEqual(session);
+  expect(document.cookie).toBe(cookies);
+
+  root.unmount();
+  root = createRoot(container);
+  flushSync(() => root.render(<LoginPage />));
+  expect(Array.from(container.querySelectorAll('input'), (input) => input.value)).toEqual(['', '']);
+  expect(container.querySelector('[role="status"]').textContent).toBe('');
 });

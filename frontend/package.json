@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "build": "vite build"
+    "build": "vite build",
+    "test": "jest --runInBand --watchAll=false"
   },
   "dependencies": {
     "react": "^19.0.0",

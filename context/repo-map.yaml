@@ -1,0 +1,59 @@
+schema_version: repo-map.v1
+commit: 1de1b65                      # repo commit this map describes; a mismatch flags a stale map
+
+protected:                           # paths the coding agent must not edit
+  - .codex/
+  - docs/prd.md
+  - docs/ard.md
+
+layers:
+  backend:
+    backend/api/main.py: "FastAPI preview host; create_app() serves GET /api/health, GET / and GET /assets/{asset_path:path}, applies a CSP that blocks form submissions, and has no login endpoint."
+
+  frontend:
+    frontend/index.html: "Vite HTML entry; defines the React root, loads login.css and main.jsx, and shows a fallback when JavaScript is disabled."
+    frontend/src/LoginPage.jsx: "LoginPage renders the Cover, CredentialCard, theme toggle and sign-in form; handleSubmit() applies local results and clearFeedbackOnEdit() clears stale feedback."
+    frontend/src/login.css: "Login preview styles; defines light and dark theme tokens, focus and feedback styles, and responsive layout breakpoints at 40rem and 64rem."
+    frontend/src/login.js: "Local sign-in logic; DEMO_CREDENTIALS defines the shared pair, isEmailMissing() detects blank email, and evaluateLogin() returns missing, success or mismatch."
+    frontend/src/main.jsx: "React bootstrap; mounts LoginPage in StrictMode at #root."
+
+  tests:
+    backend/tests/test_static_host.py: "Pytest ASGI tests for build-independent health, HTML and asset delivery with CSP, missing-file responses and rejected login posts."
+    e2e/features/feat-001-login.feature: "FEAT-001 Gherkin scenarios tagged FAC-001 through FAC-010 for demo behavior, accessibility, privacy, hosted access, timing and release evidence."
+    e2e/fixtures/feat-001-login.seed.json: "Playwright seed data; submissions defines six demo input pairs and scenarios maps FAC tags to submission IDs."
+    e2e/support/login.ts: "Playwright form helpers; submissions() and submission() select seed data, login() provides locators and assertions, and expectOutcome() checks results."
+    e2e/support/preview.py: "Playwright FastAPI adapter; create_preview() points create_app() at the test build in e2e/.tmp/dist."
+    e2e/support/privacy.ts: "Playwright privacy helpers; observeStorage() and storageSnapshot() track browser storage, observeTraffic() records requests and WebSocket traffic, and carriesValue() checks for raw and encoded inputs."
+    e2e/support/review.ts: "Defines ReviewEvidence for hosted access, timing and release checks; reviewEvidence() loads the manifest named by LOGIN_REVIEW_EVIDENCE."
+    e2e/support/start-preview.sh: "Playwright preview launcher; builds React into .tmp/dist, prepares a Python virtual environment and runs the FastAPI adapter on port 4173."
+    e2e/tests/feat-001/fac-001.spec.ts: "FAC-001 Playwright scenario checks the empty required form, visible demo credentials, password masking and same-page success."
+    e2e/tests/feat-001/fac-002.spec.ts: "FAC-002 Playwright scenarios check the responsive cover layout, keyboard theme switching without form changes and accessible result announcements."
+    e2e/tests/feat-001/fac-003.spec.ts: "FAC-003 Playwright scenarios check successful button and Enter submissions at the same URL, with inputs still editable."
+    e2e/tests/feat-001/fac-004.spec.ts: "FAC-004 Playwright scenarios check that either wrong credential produces mismatch feedback without success or navigation."
+    e2e/tests/feat-001/fac-005.spec.ts: "FAC-005 Playwright scenarios check all three missing-field combinations, inline feedback and focus on the first missing input."
+    e2e/tests/feat-001/fac-006.spec.ts: "FAC-006 Playwright scenarios check clearing stale results on edits, recovering after a mismatch and repairing missing fields independently."
+    e2e/tests/feat-001/fac-007.spec.ts: "FAC-007 Playwright scenario checks that demo inputs are not transmitted or stored and that a fresh page does not retain them."
+    e2e/tests/feat-001/fac-008.spec.ts: "FAC-008 Playwright scenarios check authorized HTTPS delivery and route behavior, plus page and asset denial for signed-out visitors and nonmembers."
+    e2e/tests/feat-001/fac-009.spec.ts: "FAC-009 Playwright scenario checks that each result paints within 200 ms on the designated browser setup without submission traffic."
+    e2e/tests/feat-001/fac-010.spec.ts: "FAC-010 Playwright scenarios check release evidence for the walkthrough, behavioral checks, dependency scans and software bills of materials."
+    frontend/src/login.test.js: "Jest tests for evaluateLogin() and LoginPage covering outcomes, theme changes, submission cancellation, accessible feedback and transient input state."
+    frontend/src/main.test.cjs: "Jest bootstrap test that loads main.jsx and checks that the Sign in heading mounts in #root."
+
+  config:
+    .gitignore: "Repository-wide ignore rules for dependencies, build output, caches, virtual environments, local data and secrets, and validation artifacts."
+    backend/.bandit: "Bandit configuration; excludes .venv from scans."
+    backend/pyproject.toml: "Backend tooling settings; adds the app root to the pytest import path and sets Ruff line length to 79."
+    backend/requirements.txt: "Version ranges for FastAPI, pydantic-settings, Uvicorn, HTTPX, pytest, and pytest reporting plugins."
+    e2e/.gitignore: "Playwright ignore rules for reports, test results, .tmp preview artifacts, dependencies and local databases."
+    e2e/package.json: "Private Playwright project; pins @playwright/test and defines the test script."
+    e2e/playwright.config.ts: "Playwright configuration; runs headless Chromium with one worker, records evidence and waits for the local FastAPI /api/health endpoint."
+    frontend/eslint.config.js: "ESLint flat config for browser JavaScript and JSX; enables recommended JavaScript and React Hooks rules and ignores build and coverage output."
+    frontend/package.json: "React and Vite dependencies and dev, build and test scripts; configures Jest with jsdom and Babel JSX transforms."
+    frontend/vite.config.js: "Vite configuration; enables the React plugin."
+
+  docs:
+    README.md: "Repository title identifying the Login Page for test project."
+    docs/ard.md: "Architecture requirements for the browser-only React simulation, FastAPI static delivery, company access gateway and release gates."
+    docs/login-review-checklist.md: "Hosted review release checklist covering candidate packaging, gateway access, manual outcomes, privacy, timing, dependency scans and SBOMs."
+    docs/prd.md: "Product requirements for the internal login walkthrough, shared demo credentials, three feedback outcomes and credential privacy."
+    e2e/README.md: "Playwright setup instructions and external evidence requirements for hosted access, designated timing and release checks in FAC-008 through FAC-010."

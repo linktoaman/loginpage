@@ -43,6 +43,7 @@ Reviewers can open one page, use the displayed demo credentials, and observe all
 
 - One login page with email and password fields, a sign-in control, and one shared demo email and password displayed on the page.
 - In-browser credential checking with feedback for success, incorrect credentials, and missing required fields.
+- A `WELCOME TO CDW` banner at the top of the login page, above the login form, visible on page load and alongside all three login outcomes.
 
 ### 5.2 Out of Scope
 
@@ -107,6 +108,25 @@ The system shall check the submitted values against the shared demo credentials 
 2. Submitting the demo email with a nonmatching password, or a different email with the demo password, shows an incorrect-credentials message and no success message.
 3. Submitting with either field blank or both fields blank shows required-field feedback for the missing input and no success message.
 
+---
+
+### PRD-FR-003 — Welcome Banner
+
+- **Priority:** Must
+- **Feature:** FEAT-001
+- **Persona:** PERSONA-001
+
+**Requirement**
+
+The system shall display a banner reading exactly `WELCOME TO CDW` at the top of the login page, above the login form. The banner shall be visible on page load and remain visible alongside feedback for all three login outcomes.
+
+**Acceptance Criteria**
+
+1. On opening the login page, before submitting the form, the reviewer sees `WELCOME TO CDW` at the top of the page, above the form.
+2. After submitting the displayed demo credentials, the banner remains visible above the form while the success message is shown.
+3. After submitting nonmatching credentials, the banner remains visible above the form while the incorrect-credentials message is shown.
+4. After submitting with one or both required fields blank, the banner remains visible above the form while required-field feedback is shown.
+
 ## 9. Non-Functional Requirements
 
 ### PRD-NFR-001 — Credential Privacy
@@ -127,19 +147,20 @@ The system shall process entered credential values only in the browser, without 
 
 ### JOURNEY-001 — Review Login States
 
-1. Open the login page and locate the shared demo credentials.
+1. Open the login page and locate the shared demo credentials. Verify that the `WELCOME TO CDW` banner appears at the top of the page, above the login form.
 2. Submit the displayed credentials and see a success message on the same page.
 3. Submit nonmatching credentials, then submit with a required field blank. Verify that each attempt shows the corresponding feedback and no success message.
+4. Verify that the banner remains visible above the form alongside the feedback for each of the three attempts.
 
-**Related Requirements:** PRD-FR-001, PRD-FR-002, PRD-NFR-001
+**Related Requirements:** PRD-FR-001, PRD-FR-002, PRD-FR-003, PRD-NFR-001
 
 ## 11. Feature Breakdown
 
 ### FEAT-001 — Login
 
-- **Summary:** One review-only page with a login form, shared demo credentials, and three simulated outcomes.
+- **Summary:** One review-only page with a `WELCOME TO CDW` banner, a login form, shared demo credentials, and three simulated outcomes.
 - **Priority:** Must
-- **Related Requirements:** PRD-FR-001, PRD-FR-002, PRD-NFR-001
+- **Related Requirements:** PRD-FR-001, PRD-FR-002, PRD-FR-003, PRD-NFR-001
 - **Expected Spec File:** `specs/FEAT-001-login.spec.md`
 
 ## 12. Constraints

@@ -208,3 +208,49 @@ Feature: FEAT-001 Login
     When the security reviewer checks the candidate's scan and SBOM evidence
     Then completed dependency scans cover both dependency sets with no unresolved High or Critical findings
     And the software bill of materials represents both dependency sets
+
+  @FEAT-001 @FAC-011
+  Scenario: See the welcome banner before signing in
+    Given I have just opened the login page
+    When I view the page without submitting the form
+    Then the banner with the exact text "WELCOME TO CDW" is visible at the top of the login page above the form
+
+  @FEAT-001 @FAC-012
+  Scenario: See the welcome banner after a successful demo sign-in
+    Given I have entered the displayed demo email and password
+    When I select Sign in
+    Then I see "Sign-in successful. This was a demo." without leaving the page
+    And the banner with the exact text "WELCOME TO CDW" remains visible above the form
+
+  @FEAT-001 @FAC-013
+  Scenario Outline: See the welcome banner after an incorrect demo sign-in
+    Given I have entered the <email> and the <password>
+    When I select Sign in
+    Then I see "Incorrect email or password. Check the demo credentials and try again."
+    And the banner with the exact text "WELCOME TO CDW" remains visible above the form
+
+    Examples:
+      | email                | password                |
+      | different demo email | displayed demo password |
+      | displayed demo email | different demo password |
+
+  @FEAT-001 @FAC-014
+  Scenario: See the welcome banner when only Email is blank
+    Given Email is blank and I have entered the displayed demo password
+    When I select Sign in
+    Then I see "Enter your email." only below Email
+    And the banner with the exact text "WELCOME TO CDW" remains visible above the form
+
+  @FEAT-001 @FAC-014
+  Scenario: See the welcome banner when only Password is blank
+    Given I have entered the displayed demo email and Password is blank
+    When I select Sign in
+    Then I see "Enter your password." only below Password
+    And the banner with the exact text "WELCOME TO CDW" remains visible above the form
+
+  @FEAT-001 @FAC-014
+  Scenario: See the welcome banner when both fields are blank
+    Given Email and Password are both blank
+    When I select Sign in
+    Then I see "Enter your email." below Email and "Enter your password." below Password
+    And the banner with the exact text "WELCOME TO CDW" remains visible above the form

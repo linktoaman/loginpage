@@ -55,6 +55,10 @@
       "password-missing",
       "both-missing"
     ],
-    "FAC-010": []
+    "FAC-010": [],
+    "FAC-011": [],
+    "FAC-012": ["demo-match"],
+    "FAC-013": ["wrong-email", "wrong-password"],
+    "FAC-014": ["email-missing", "password-missing", "both-missing"]
   }
 }

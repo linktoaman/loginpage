@@ -184,6 +184,8 @@ function LoginPage() {
         </button>
       </header>
 
+      <p className="welcome-banner">WELCOME TO CDW</p>
+
       <main className="login-sheet">
         <Cover />
         <section className="sign-in-panel" aria-labelledby={headingId}>

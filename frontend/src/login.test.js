@@ -54,15 +54,23 @@ describe('LoginPage', () => {
     container.remove();
   });
 
-  /** FEAT-001 TASK-001 AC-001: Checks the single banner above the form on load. */
-  test('renders one welcome banner before the login sheet on load', () => {
+  function expectWelcomeBannerBeforeForm() {
     const banners = container.querySelectorAll('.welcome-banner');
     expect(banners).toHaveLength(1);
 
     const [banner] = banners;
+    const form = container.querySelector('form');
     expect(banner.textContent).toBe('WELCOME TO CDW');
     expect(banner.nextElementSibling).toBe(container.querySelector('main'));
     expect(banner.closest('form, [role="status"], [aria-live]')).toBeNull();
+    expect(banner.compareDocumentPosition(form)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    return banner;
+  }
+
+  /** FEAT-001 TASK-001 AC-001: Checks the single banner above the form on load. */
+  /** FEAT-001 TASK-002 AC-003: Checks exact banner text, uniqueness, and form order on load. */
+  test('renders one welcome banner before the login form on load', () => {
+    expectWelcomeBannerBeforeForm();
   });
 
   /** FEAT-001 TASK-002 AC-003: Checks screen copy, labeled controls, masking, and demo values. */
@@ -172,6 +180,7 @@ describe('LoginPage', () => {
 
   /** FEAT-001 TASK-003 AC-005: Checks the submit button's feedback, unchanged values, and URL. */
   /** FEAT-001 TASK-001 AC-002: Checks the unchanged banner across all feedback outcomes. */
+  /** FEAT-001 TASK-002 AC-003: Checks banner persistence alongside each feedback outcome. */
   test.each([
     [demoEmail, demoPassword, success, []],
     ['malformed', demoPassword, mismatch, []],
@@ -184,7 +193,7 @@ describe('LoginPage', () => {
     const [email, password] = form.querySelectorAll('input');
     const status = form.nextElementSibling;
     const url = window.location.href;
-    const banner = container.querySelector('.welcome-banner');
+    const banner = expectWelcomeBannerBeforeForm();
 
     expect(status.getAttribute('role')).toBe('status');
     expect(status.getAttribute('aria-atomic')).toBe('true');
@@ -198,10 +207,7 @@ describe('LoginPage', () => {
       .toEqual(errors);
     expect([email.value, password.value]).toEqual([emailValue, passwordValue]);
     expect(window.location.href).toBe(url);
-    expect(container.querySelectorAll('.welcome-banner')).toHaveLength(1);
-    expect(container.querySelector('.welcome-banner')).toBe(banner);
-    expect(banner.textContent).toBe('WELCOME TO CDW');
-    expect(banner.nextElementSibling).toBe(form.closest('main'));
+    expect(expectWelcomeBannerBeforeForm()).toBe(banner);
   });
 
   /** FEAT-001 TASK-003 AC-006: Checks focus, linked errors, and independent clearing on input. */
